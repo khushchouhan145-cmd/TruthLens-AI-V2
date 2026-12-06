@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TruthLens AI - News Claim Verification</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <span class="logo-icon">🔍</span>
+                <h1>TruthLens AI</h1>
+            </div>
+            <p class="tagline">NLP + RAG News Claim Verification System</p>
+        </header>
+
+        <main>
+            <section class="input-section">
+                <div class="input-group">
+                    <label for="claim-input">Enter a news claim or headline to verify</label>
+                    <textarea id="claim-input" placeholder="e.g., 'Government approved the new AI regulation bill'" rows="3"></textarea>
+                    <div class="input-hint">BBC News RSS summaries are used as evidence. Similarity scores indicate relevance, not truth probability.</div>
+                </div>
+                <button id="verify-btn" class="btn-primary">
+                    <span class="btn-text">Verify Claim</span>
+                    <span class="btn-loader hidden">Verifying...</span>
+                </button>
+            </section>
+
+            <section id="results-section" class="results-section hidden">
+                <div id="status-banner" class="status-banner"></div>
+
+                <div id="mock-warning" class="mock-warning hidden">
+                    ⚠️ <strong>Mock Mode Active:</strong> This result was generated using a mock LLM for demonstration. It is NOT a real AI verification.
+                </div>
+
+                <div class="verdict-card">
+                    <div class="verdict-header">
+                        <span class="verdict-label">Verdict</span>
+                        <span id="verdict-badge" class="verdict-badge">Pending</span>
+                    </div>
+                    <div id="confidence-display" class="confidence-display hidden">
+                        Confidence: <span id="confidence-value">—</span>
+                    </div>
+                </div>
+
+                <div id="explanation-section" class="explanation-section hidden">
+                    <h3>Explanation</h3>
+                    <p id="explanation-text"></p>
+                </div>
+
+                <div id="limitations-section" class="limitations-section hidden">
+                    <h3>Limitations</h3>
+                    <p id="limitations-text"></p>
+                </div>
+
+                <div id="evidence-sections" class="evidence-sections hidden">
+                    <div class="evidence-category">
+                        <h3 class="category-header supporting">
+                            <span class="category-icon">✓</span>
+                            Supporting Evidence
+                        </h3>
+                        <div id="supporting-evidence" class="evidence-list"></div>
+                    </div>
+
+                    <div class="evidence-category">
+                        <h3 class="category-header contradicting">
+                            <span class="category-icon">✗</span>
+                            Contradicting Evidence
+                        </h3>
+                        <div id="contradicting-evidence" class="evidence-list"></div>
+                    </div>
+
+                    <div class="evidence-category">
+                        <h3 class="category-header related">
+                            <span class="category-icon">⟳</span>
+                            Related Evidence (Relationship Unclear)
+                        </h3>
+                        <div id="related-evidence" class="evidence-list"></div>
+                    </div>
+                </div>
+
+                <div id="no-evidence-message" class="no-evidence-message hidden">
+                    <p>No relevant evidence found in the BBC News corpus for this claim.</p>
+                </div>
+            </section>
+
+            <section id="error-section" class="error-section hidden">
+                <div class="error-card">
+                    <h3>Error</h3>
+                    <p id="error-message"></p>
+                    <button id="retry-btn" class="btn-secondary">Try Again</button>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>TruthLens AI — B.Tech AIML Project | Uses BBC News RSS summaries | Evidence retrieval via TF-IDF + SVD + RAG</p>
+        </footer>
+    </div>
+
+    <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
