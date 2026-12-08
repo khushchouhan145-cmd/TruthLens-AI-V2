@@ -43,7 +43,7 @@ class VerifyClaimView(View):
         }
         """
         try:
-            data = json.loads(request.body.decode('utf-8'))
+            data = json.loads(request.body.decode('utf-8', errors='replace'))
         except json.JSONDecodeError:
             return JsonResponse({
                 "original_claim": "",

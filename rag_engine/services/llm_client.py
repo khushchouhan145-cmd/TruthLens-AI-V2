@@ -7,7 +7,6 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-NVIDIA_API_KEY = getattr(settings, "NVIDIA_API_KEY", None)
 NVIDIA_BASE_URL = getattr(settings, "NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
 NVIDIA_MODEL = getattr(settings, "NVIDIA_MODEL", "nvidia/nemotron-3-ultra")
 
@@ -35,7 +34,7 @@ class NVIDIAClient(LLMClient):
     """NVIDIA Nemotron client via OpenAI-compatible API."""
 
     def __init__(self):
-        self.api_key = NVIDIA_API_KEY
+        self.api_key = getattr(settings, "NVIDIA_API_KEY", None)
         self.base_url = NVIDIA_BASE_URL
         self.model = NVIDIA_MODEL
         self._client = None
@@ -105,36 +104,42 @@ class MockLLMClient(LLMClient):
         return True
 
 
+
 _llm_client_instance: Optional[LLMClient] = None
 
 
+
 def get_llm_client(force_mock: bool = False) -> LLMClient:
-    """Get or create the LLM client instance.
-    
-    Args:
-        force_mock: If True, returns MockLLMClient for testing.
-                    If False, returns NVIDIAClient (requires valid NVIDIA_API_KEY).
-                    Raises RuntimeError if NVIDIA_API_KEY is not configured and force_mock=False.
-    """
+    """Get or create the LLM client instance."""
+
     global _llm_client_instance
 
-    if _llm_client_instance is not None:
-        return _llm_client_instance
-
+    # Explicit mock requests always get a fresh mock client.
     if force_mock:
-        _llm_client_instance = MockLLMClient()
         logger.info("Using mock LLM client (force_mock=True)")
-    else:
-        if not NVIDIA_API_KEY or NVIDIA_API_KEY == "your-nvidia-api-key-here":
-            raise RuntimeError(
-                "NVIDIA_API_KEY not configured. Set NVIDIA_API_KEY in environment or .env file. "
-                "For testing, call get_llm_client(force_mock=True) or verify_claim(..., force_mock=True)."
-            )
-        try:
-            _llm_client_instance = NVIDIAClient()
-            logger.info("Using NVIDIA Nemotron client")
-        except Exception as e:
-            logger.error("Failed to initialize NVIDIA client: %s", e)
-            raise
+        return MockLLMClient()
 
-    return _llm_client_instance
+    # Validate API key BEFORE returning any cached client.
+    api_key = getattr(settings, "NVIDIA_API_KEY", None)
+
+    if not api_key or not api_key.strip() or api_key == "your-nvidia-api-key-here":
+        raise RuntimeError(
+            "NVIDIA_API_KEY not configured. Set NVIDIA_API_KEY in environment or .env file. "
+            "For testing, call get_llm_client(force_mock=True)."
+        )
+
+    # Return cached real client only after validation.
+    if _llm_client_instance is not None:
+        if (
+            isinstance(_llm_client_instance, NVIDIAClient)
+            and _llm_client_instance.api_key == api_key
+        ):
+            return _llm_client_instance
+
+        _llm_client_instance = None
+
+    client = NVIDIAClient()
+    _llm_client_instance = client
+
+    logger.info("Using NVIDIA Nemotron client")
+    return client

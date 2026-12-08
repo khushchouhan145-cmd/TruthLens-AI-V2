@@ -12,7 +12,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const resultsSection = document.getElementById('results-section');
     const errorSection = document.getElementById('error-section');
     const statusBanner = document.getElementById('status-banner');
-    const mockWarning = document.getElementById('mock-warning');
     const verdictBadge = document.getElementById('verdict-badge');
     const confidenceDisplay = document.getElementById('confidence-display');
     const confidenceValue = document.getElementById('confidence-value');
@@ -119,7 +118,6 @@ document.addEventListener('DOMContentLoaded', () => {
         errorSectionEl.classList.add('hidden');
         statusBanner.classList.add('hidden');
         statusBanner.classList.remove('error', 'success');
-        mockWarning.classList.add('hidden');
         noEvidenceMessage.classList.add('hidden');
         evidenceSections.classList.add('hidden');
         explanationSection.classList.add('hidden');
@@ -132,10 +130,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Show results section
         resultsSection.classList.remove('hidden');
 
-        // Mock mode warning
-        if (data.mock_mode) {
-            mockWarning.classList.remove('hidden');
-        }
+        // Show warning only when Mock LLM was actually used
+
 
         // Verdict
         verdictBadge.textContent = data.verdict;

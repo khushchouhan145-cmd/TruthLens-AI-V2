@@ -22,9 +22,10 @@ staticfiles/
 .env.local
 .env.*.local
 
-# IDE
+# IDE & Agent Worktrees
 .vscode/
 .idea/
+.kilo/
 *.swp
 *.swo
 *~
@@ -64,5 +65,7 @@ dmypy.json
 # Python docs
 *.pyc
 
-# Production RAG index
+# Production RAG index & Embarko deploy metadata
 rag_engine/index/
+seed_data/
+.embarko-base

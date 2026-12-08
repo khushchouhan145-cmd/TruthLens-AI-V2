@@ -4,7 +4,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from rag_engine.services.embeddings import TFIDFEmbeddingModel, get_embedding_model
@@ -200,6 +200,7 @@ class TFIDFEmbeddingModelTests(TempIndexTestCase):
 
 class SklearnVectorIndexTests(TempIndexTestCase):
     def setUp(self):
+        super().setUp()
         self.dimension = 16
         self.index = SklearnVectorIndex(self.dimension)
 
@@ -273,6 +274,7 @@ class SklearnVectorIndexTests(TempIndexTestCase):
 
 class RetrievalTests(TempIndexTestCase):
     def setUp(self):
+        super().setUp()
         Article.objects.all().delete()
         for i in range(10):
             Article.objects.create(
@@ -413,6 +415,7 @@ class MockLLMClientTests(TempIndexTestCase):
 
 class VerificationTests(TempIndexTestCase):
     def setUp(self):
+        super().setUp()
         Article.objects.all().delete()
         for i in range(10):
             Article.objects.create(
@@ -437,8 +440,9 @@ class VerificationTests(TempIndexTestCase):
 
     def test_verify_claim_with_mock_llm(self):
         mock_responses = [
-            "VERDICT: True\nCONFIDENCE: 0.9\nEXPLANATION: Claim supported by evidence\nLIMITATIONS: RSS summaries only"
-        ]
+    "EVIDENCE [1]:\nRELATION: Supporting\nREASONING: Evidence directly supports the claim about climate change",
+    "VERDICT: True\nCONFIDENCE: 0.9\nEXPLANATION: Claim supported by evidence\nLIMITATIONS: RSS summaries only"
+]
         client = MockLLMClient(responses=mock_responses)
 
         with patch("rag_engine.services.verification.get_llm_client", return_value=client):
@@ -462,8 +466,9 @@ class VerificationTests(TempIndexTestCase):
 
     def test_verify_claim_misleading(self):
         mock_responses = [
-            "VERDICT: Misleading\nCONFIDENCE: 0.7\nEXPLANATION: Partial truth but lacks context\nLIMITATIONS: Summary only"
-        ]
+    "EVIDENCE [1]:\nRELATION: Supporting\nREASONING: Evidence partially supports but lacks full context",
+    "VERDICT: Misleading\nCONFIDENCE: 0.7\nEXPLANATION: Partial truth but lacks context\nLIMITATIONS: Summary only"
+]
         client = MockLLMClient(responses=mock_responses)
 
         with patch("rag_engine.services.verification.get_llm_client", return_value=client):
@@ -483,8 +488,9 @@ class VerificationTests(TempIndexTestCase):
 
     def test_verify_claim_false(self):
         mock_responses = [
-            "VERDICT: False\nCONFIDENCE: 0.8\nEXPLANATION: Contradicted by evidence\nLIMITATIONS: None"
-        ]
+    "EVIDENCE [1]:\nRELATION: Contradicting\nREASONING: Evidence directly contradicts the claim about climate change",
+    "VERDICT: False\nCONFIDENCE: 0.8\nEXPLANATION: Contradicted by evidence\nLIMITATIONS: None"
+]
         client = MockLLMClient(responses=mock_responses)
 
         with patch("rag_engine.services.verification.get_llm_client", return_value=client):
@@ -537,12 +543,14 @@ class LLMClientTests(TempIndexTestCase):
         client = MockLLMClient()
         self.assertTrue(client.is_mock)
 
+    @override_settings(NVIDIA_API_KEY=None)
     def test_nvidia_client_requires_api_key(self):
         """NVIDIAClient should raise RuntimeError without API key."""
         with self.assertRaises(RuntimeError) as cm:
             NVIDIAClient()
         self.assertIn("NVIDIA_API_KEY", str(cm.exception))
 
+    @override_settings(NVIDIA_API_KEY=None)
     def test_get_llm_client_requires_force_mock(self):
         """get_llm_client should raise RuntimeError without force_mock when no API key."""
         import rag_engine.services.llm_client as llm_client

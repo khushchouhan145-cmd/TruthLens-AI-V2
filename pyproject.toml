@@ -1,0 +1,46 @@
+[project]
+name = "truthlens-ai-v2"
+version = "2.0.0"
+description = "Django RAG-based BBC News claim verification system"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+exclude = [
+    ".git",
+    ".kilo",
+    ".venv",
+    "*/migrations/*",
+    "rag_engine/index",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
+
+[tool.black]
+line-length = 120
+target-version = ["py312"]
+extend-exclude = '''
+/(
+    \.venv
+  | \.kilo
+  | migrations
+  | rag_engine/index
+)/
+'''
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+exclude = [
+    "\\.venv/",
+    "\\.kilo/",
+    "migrations/",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "truthlens.settings"
+python_files = ["tests.py", "test_*.py"]
+norecursedirs = [".git", ".kilo", ".venv", "scripts", "rag_engine/index"]

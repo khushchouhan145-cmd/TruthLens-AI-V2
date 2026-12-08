@@ -170,7 +170,7 @@ def retrieve_evidence(query: str, k: int = MAX_EVIDENCE, threshold: float = SIMI
         if idx < 0:
             continue
 
-        similarity = 1.0 - dist
+        similarity = float(1.0 - dist)
         if similarity < threshold:
             continue
 
