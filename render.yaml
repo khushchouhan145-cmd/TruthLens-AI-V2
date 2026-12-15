@@ -1,0 +1,44 @@
+﻿services:
+  - type: web
+    name: truthlens-ai-v2
+    runtime: python
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: 'python -m gunicorn truthlens.wsgi:application --bind 0.0.0.0:$PORT'
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: NVIDIA_BASE_URL
+        value: "https://integrate.api.nvidia.com/v1"
+      - key: NVIDIA_MODEL
+        value: "nvidia/nemotron-3-ultra"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: truthlens-db
+          property: connectionString
+      - key: RAG_SIMILARITY_THRESHOLD
+        value: "0.4"
+      - key: RAG_MAX_EVIDENCE
+        value: "5"
+      - key: RAG_USE_FAISS
+        value: "False"
+      - key: RAG_RECENCY_BOOST_DAYS
+        value: "30"
+      - key: RAG_RECENCY_BOOST_FACTOR
+        value: "0.05"
+      - key: RAG_TITLE_SIMILARITY_THRESHOLD
+        value: "0.85"
+
+databases:
+  - name: truthlens-db
+    plan: free
+    databaseName: truthlens
+    user: truthlens_user

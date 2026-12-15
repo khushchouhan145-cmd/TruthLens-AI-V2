@@ -1,4 +1,4 @@
-import importlib.util
+﻿import importlib.util
 import os
 import secrets
 from pathlib import Path
@@ -52,6 +52,7 @@ if DEBUG and 'https://*.trycloudflare.com' not in CSRF_TRUSTED_ORIGINS:
     CSRF_TRUSTED_ORIGINS.append('https://*.trycloudflare.com')
 if (DATA_PATH is not None or os.environ.get('PORT')) and 'https://*.embarko.app' not in CSRF_TRUSTED_ORIGINS:
     CSRF_TRUSTED_ORIGINS.append('https://*.embarko.app')
+
 # NVIDIA API settings
 NVIDIA_API_KEY = os.environ.get('NVIDIA_API_KEY')
 NVIDIA_BASE_URL = os.environ.get(
@@ -62,6 +63,15 @@ NVIDIA_MODEL = os.environ.get(
     'NVIDIA_MODEL',
     'nvidia/nemotron-3-ultra'
 )
+
+# RAG settings
+RAG_SIMILARITY_THRESHOLD = float(os.environ.get('RAG_SIMILARITY_THRESHOLD', '0.4'))
+RAG_MAX_EVIDENCE = int(os.environ.get('RAG_MAX_EVIDENCE', '5'))
+RAG_USE_FAISS = os.environ.get('RAG_USE_FAISS', 'False').lower() in ('true', '1', 'yes')
+
+RAG_RECENCY_BOOST_DAYS = int(os.environ.get('RAG_RECENCY_BOOST_DAYS', '30'))
+RAG_RECENCY_BOOST_FACTOR = float(os.environ.get('RAG_RECENCY_BOOST_FACTOR', '0.05'))
+RAG_TITLE_SIMILARITY_THRESHOLD = float(os.environ.get('RAG_TITLE_SIMILARITY_THRESHOLD', '0.85'))
 
 # Application definition
 INSTALLED_APPS = [
@@ -113,12 +123,41 @@ TEMPLATES = [
 WSGI_APPLICATION = 'truthlens.wsgi.application'
 
 # Database
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': (DATA_PATH / 'db.sqlite3') if DATA_PATH is not None else (BASE_DIR / 'db.sqlite3'),
+# PostgreSQL via DATABASE_URL if available, otherwise SQLite
+if os.environ.get('DATABASE_URL'):
+    try:
+        import dj_database_url
+        DATABASES = {
+            'default': dj_database_url.config(
+                default=os.environ.get('DATABASE_URL'),
+                conn_max_age=600,
+                conn_health_checks=True,
+            )
+        }
+    except ImportError:
+        # Fallback: manual parsing if dj-database-url not installed
+        import urllib.parse
+        url = os.environ.get('DATABASE_URL')
+        parsed = urllib.parse.urlparse(url)
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.postgresql',
+                'NAME': parsed.path[1:],
+                'USER': parsed.username,
+                'PASSWORD': parsed.password,
+                'HOST': parsed.hostname,
+                'PORT': parsed.port or 5432,
+                'CONN_MAX_AGE': 600,
+                'CONN_HEALTH_CHECKS': True,
+            }
+        }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': (DATA_PATH / 'db.sqlite3') if DATA_PATH is not None else (BASE_DIR / 'db.sqlite3'),
+        }
     }
-}
 
 if DATA_PATH is not None:
     RAG_INDEX_DIR = Path(os.environ.get('RAG_INDEX_DIR', str(DATA_PATH / 'rag_index')))
@@ -141,6 +180,19 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# WhiteNoise configuration for production static files
+if not DEBUG:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        },
+    }
+    WHITENOISE_USE_FINDERS = True
+    WHITENOISE_MANIFEST_STRICT = False
 
 # Media files
 MEDIA_URL = 'media/'
@@ -196,3 +248,10 @@ LOGGING = {
         'verification': {'handlers': ['console', 'file'], 'level': 'DEBUG', 'propagate': False},
     },
 }
+# Production Security Settings
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
